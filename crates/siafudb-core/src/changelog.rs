@@ -17,8 +17,15 @@
 // The log is the bridge between the engine (which knows what was written)
 // and the sync layer (which knows where it needs to go). It does not
 // itself decide identity, transformation, or transport.
+//
+// The log lives in memory and is bounded: it keeps the most recent
+// `capacity` entries and drops the oldest beyond that, so a long-lived
+// database does not grow without limit and does not hold old query
+// parameters (which are user data) forever. Sequence numbers keep
+// counting, so a reader can tell that entries were dropped.
 
 use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 // web-time: std::time::SystemTime panics on wasm32-unknown-unknown.
 use web_time::{SystemTime, UNIX_EPOCH};
@@ -40,18 +47,73 @@ pub struct ChangeLogEntry {
     pub params: serde_json::Map<String, serde_json::Value>,
 }
 
-/// Append-only log of engine-level changes.
-#[derive(Debug, Default)]
+/// How many entries a [`ChangeLog`] keeps unless told otherwise.
+pub const DEFAULT_CHANGE_LOG_CAPACITY: usize = 10_000;
+
+/// Log of the most recent engine-level changes.
+///
+/// Bounded: once it holds [`capacity`](ChangeLog::capacity) entries, each
+/// new entry drops the oldest. Sequence numbers are never reused, so a
+/// reader that asks for entries after `n` and gets a first entry later than
+/// `n + 1` knows the ones in between were dropped (see
+/// [`first_sequence`](ChangeLog::first_sequence) and
+/// [`dropped`](ChangeLog::dropped)).
+#[derive(Debug)]
 pub struct ChangeLog {
-    entries: Vec<ChangeLogEntry>,
+    entries: VecDeque<ChangeLogEntry>,
     next_sequence: u64,
+    capacity: usize,
+    dropped: u64,
+}
+
+impl Default for ChangeLog {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ChangeLog {
+    /// A log that keeps [`DEFAULT_CHANGE_LOG_CAPACITY`] entries.
     pub fn new() -> Self {
+        Self::with_capacity(DEFAULT_CHANGE_LOG_CAPACITY)
+    }
+
+    /// A log that keeps at most `capacity` entries. `0` keeps none: entries
+    /// are still numbered, and counted as dropped.
+    pub fn with_capacity(capacity: usize) -> Self {
         Self {
-            entries: Vec::new(),
+            entries: VecDeque::new(),
             next_sequence: 1,
+            capacity,
+            dropped: 0,
+        }
+    }
+
+    /// The most entries this log keeps.
+    pub fn capacity(&self) -> usize {
+        self.capacity
+    }
+
+    /// Change how many entries are kept. Shrinking drops the oldest now.
+    pub fn set_capacity(&mut self, capacity: usize) {
+        self.capacity = capacity;
+        self.trim();
+    }
+
+    /// How many entries have been dropped to stay within the capacity.
+    pub fn dropped(&self) -> u64 {
+        self.dropped
+    }
+
+    /// Sequence number of the oldest entry still held, if any.
+    pub fn first_sequence(&self) -> Option<u64> {
+        self.entries.front().map(|e| e.sequence)
+    }
+
+    fn trim(&mut self) {
+        while self.entries.len() > self.capacity {
+            self.entries.pop_front();
+            self.dropped += 1;
         }
     }
 
@@ -67,7 +129,7 @@ impl ChangeLog {
             .unwrap_or_default()
             .as_millis() as u64;
         let sequence = self.next_sequence;
-        self.entries.push(ChangeLogEntry {
+        self.entries.push_back(ChangeLogEntry {
             sequence,
             timestamp_ms,
             query,
@@ -75,6 +137,7 @@ impl ChangeLog {
             params,
         });
         self.next_sequence += 1;
+        self.trim();
         sequence
     }
 
@@ -86,12 +149,12 @@ impl ChangeLog {
         self.entries.is_empty()
     }
 
-    /// Clone of every entry currently held.
+    /// Clone of every entry currently held, oldest first.
     pub fn snapshot(&self) -> Vec<ChangeLogEntry> {
-        self.entries.clone()
+        self.entries.iter().cloned().collect()
     }
 
-    /// Clone of every entry with `sequence > since`.
+    /// Clone of every held entry with `sequence > since`, oldest first.
     pub fn since(&self, since: u64) -> Vec<ChangeLogEntry> {
         self.entries
             .iter()

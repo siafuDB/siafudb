@@ -473,8 +473,24 @@ impl SiafuDB {
     /// Returns an `Arc` clone — multiple consumers can read or drain in
     /// parallel via the inner `Mutex`. The sync protocol layer is the
     /// expected primary consumer.
+    ///
+    /// The log is bounded: it keeps the most recent
+    /// [`DEFAULT_CHANGE_LOG_CAPACITY`](crate::DEFAULT_CHANGE_LOG_CAPACITY)
+    /// entries unless [`set_change_log_capacity`](Self::set_change_log_capacity)
+    /// says otherwise.
     pub fn change_log(&self) -> SharedChangeLog {
         Arc::clone(&self.change_log)
+    }
+
+    /// Set how many entries the change log keeps. Older entries are dropped
+    /// first, at once if the log already holds more. `0` keeps none.
+    ///
+    /// A reader that must not miss entries reads the log more often than it
+    /// fills, or checks [`ChangeLog::dropped`](crate::ChangeLog::dropped).
+    pub fn set_change_log_capacity(&self, capacity: usize) {
+        if let Ok(mut log) = self.change_log.lock() {
+            log.set_capacity(capacity);
+        }
     }
 
     // === KV Access Pattern ===

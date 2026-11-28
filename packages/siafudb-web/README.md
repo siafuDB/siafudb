@@ -34,7 +34,8 @@ The Astro integration is not covered by this package's tests; the Vite recipe ab
 
 - `SiafuDB.open(name, { backend, autosaveMs, lock, lockTimeoutMs, workerUrl, wasmUrl, onAutosaveError, onSaved })`
 - `db.execute(query, params?)` / `db.query(query, params?)`: parameters are bound (`$name`), never interpolated.
-- `db.changesSince(seq)`: engine change-log entries (query, bound params, timestamp).
+- `db.changesSince(seq)`: engine change-log entries (query, bound params, timestamp). The log is in memory
+  and keeps the most recent 10,000 entries; it is not what sync uses.
 - `db.flush()`, `db.close()`: flush encrypts and writes now; close also releases the cross-tab lock.
 - `db.persisted` (result of `navigator.storage.persist()`), `db.storage()` / `SiafuDB.estimate()` (quota/usage).
 - `SiafuDB.destroy(name)`: delete snapshots, key and rollback counter.
