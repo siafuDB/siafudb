@@ -11,7 +11,7 @@ _but the ecosystem collapses without it._
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 ![Rust](https://img.shields.io/badge/Rust-2024_edition-000000?logo=rust&logoColor=white)
 
-**Version:** 0.1.0 (pre-release, unpublished) | **Website:** [siafudb.org](https://siafudb.org) | **Docs:** [siafudb.org](https://siafudb.org) · [`siafuDB/docs`](https://github.com/siafuDB/docs) | **Licence:** Apache 2.0
+**Version:** 0.4.0 (pre-release) · [npm](https://www.npmjs.com/package/@bundu/siafudb-web) · [crates.io](https://crates.io/crates/siafudb-core) | **Website:** [siafudb.org](https://siafudb.org) | **Docs:** [siafudb.org](https://siafudb.org) · [`siafuDB/docs`](https://github.com/siafuDB/docs) | **Licence:** Apache 2.0
 
 </div>
 
@@ -25,19 +25,27 @@ The relational model was designed in 1970 for accounting ledgers. The human brai
 
 SiafuDB's engine is a **fork of [GrafeoDB](https://grafeo.dev) (Apache-2.0), frozen at 0.6.2** and vendored under [`engine/`](engine/). We do not track or depend on upstream ([ADR-0001](docs/adr/0001-fork-grafeo-and-freeze-upstream.md)). On top of it SiafuDB adds capabilities that no other embedded graph database offers: a graph sync protocol for subgraph replication, Web3-native pod storage, and optimised edge runtime deployment. SiafuDB is open-source infrastructure — free to use, extend, and deploy in any application, on any platform, for any purpose.
 
-> **Status: 0.1.0, pre-release, Phase 1 in progress.** This repository is a
-> Cargo workspace (five crates today; the web, store and FFI crates of Phase 1
-> are being added) plus the vendored engine fork in `engine/`. The engine is
-> **GrafeoDB 0.6.2, forked and pinned** (see [ADR-0001](docs/adr/0001-fork-grafeo-and-freeze-upstream.md)):
+> **Status: 0.4.0, pre-release.** Two packages are published:
+> [`@bundu/siafudb-web`](https://www.npmjs.com/package/@bundu/siafudb-web) on
+> npm (the engine as WebAssembly in a Worker, encrypted OPFS or IndexedDB
+> persistence, and sync between devices) and
+> [`siafudb-core`](https://crates.io/crates/siafudb-core) on crates.io. There
+> is no `siafudb` crate, no PyPI package and no Go module, and the Swift and
+> Kotlin bindings are generated but have not run on a device.
+>
+> The engine is **GrafeoDB 0.6.2, forked and pinned** (see [ADR-0001](docs/adr/0001-fork-grafeo-and-freeze-upstream.md)):
 > `engine/UPSTREAM.md` records the provenance and CI fails if `engine/` drifts
 > from the crates.io package except for changes logged in `engine/CHANGES.md`.
-> The browser build is **web first** ([ADR-0002](docs/adr/0002-stack-and-target-priorities.md)):
-> measured in headless Chromium (wasm in the main thread and a Worker, encrypted
-> OPFS and IndexedDB persistence across reload, tamper rejection), see the
-> [feasibility spike](docs/spike/README.md). Nothing is published yet: there is
-> no `siafudb` on crates.io, npm or PyPI, and no Go module. Build from source.
-> The capabilities below are split into what the engine provides today and what
-> SiafuDB is building; read the split carefully before depending on it.
+> The browser came first ([ADR-0002](docs/adr/0002-stack-and-target-priorities.md)).
+> Its tests run in Chromium, Firefox and WebKit; Safari itself and mobile
+> browsers are untested.
+>
+> Sync is version 0: the devices of one person converge through a relay that
+> stores only ciphertext. It has had one independent review and no audit. See
+> [Sync v0](https://siafudb.org/sync/v0) for what it does and its limits.
+>
+> The capabilities below are split into what exists today and what SiafuDB is
+> building; read the split carefully before depending on it.
 
 ### What makes SiafuDB different?
 
@@ -82,11 +90,24 @@ generated UniFFI bindings. JavaScript tooling requires **Node 24 or newer**
 
 ## Quick Start
 
-SiafuDB is not published to any registry yet. Depend on it by path or by git:
+In the browser (needs a secure context and Node 24 for tooling):
 
-```toml
-[dependencies]
-siafudb = { git = "https://github.com/siafuDB/siafudb" }
+```sh
+npm install @bundu/siafudb-web
+```
+
+```ts
+import { SiafuDB } from "@bundu/siafudb-web";
+
+const db = await SiafuDB.open("notes");
+await db.execute("CREATE (:Note {title: $t})", { t: "first note" });
+const { rows } = await db.query("MATCH (n:Note) RETURN n.title");
+```
+
+In Rust (rustc 1.99 or newer):
+
+```sh
+cargo add siafudb-core
 ```
 
 ```rust
@@ -103,10 +124,14 @@ fn main() -> Result<(), siafudb_core::SiafuError> {
 }
 ```
 
-Python, Node.js and Go bindings are planned, not built. When they ship they
-will be listed here with the registry name; until then, `pip install
-siafudb`, `npm install siafudb` and `cargo add siafudb` all fail, because
-nothing has been published under those names.
+Pass values as bound parameters (`$name`), never by building query text. The
+[quickstart](https://siafudb.org/guides/quickstart) has the full walkthrough,
+and [Your first sync](https://siafudb.org/guides/first-sync) keeps two browser
+windows in step.
+
+Python, Node.js and Go bindings are planned, not built. `pip install siafudb`,
+`npm install siafudb` and `cargo add siafudb` all fail, because nothing has
+been published under those names.
 
 ### Workspace layout
 
@@ -120,11 +145,14 @@ nothing has been published under those names.
 | `crates/siafudb-server` | Optional standalone server for development and testing                            |
 | `docs/`                 | ADRs (`docs/adr`) and the feasibility spike (`docs/spike`)                        |
 
-Phase 1 adds, as they land: `crates/siafudb-wasm` (browser bindings),
+Also in the workspace: `crates/siafudb-wasm` (browser bindings),
+`crates/siafudb-gsp` (glue between the engine and the sync protocol),
 `crates/siafudb-store` (page store and encryption), `crates/siafudb-ffi`
-(UniFFI for Swift and Kotlin), `packages/*` (`@bundu/siafudb-web`, TypeScript) and
-`apps/*` (Astro PWA demo). The Documentation site is Mintlify
-(`siafudb-docs`).
+(UniFFI for Swift and Kotlin) and `packages/siafudb-web`
+(`@bundu/siafudb-web`, TypeScript). The sync protocol and the reference relay
+live in [`siafuDB/siafudb-gsp`](https://github.com/siafuDB/siafudb-gsp). An
+Astro PWA demo is not started. The documentation site is Mintlify
+([`siafuDB/docs`](https://github.com/siafuDB/docs)).
 
 ## Use Cases
 
@@ -198,17 +226,20 @@ the list below keeps the long-range themes.
 - [x] Stand up the Cargo workspace
 - [x] Fork GrafeoDB 0.6.2 and pin it under `engine/` ([ADR-0001](docs/adr/0001-fork-grafeo-and-freeze-upstream.md))
 - [x] Node 24 baseline; CI for Rust, wasm, mobile libs and the engine pin
-- [ ] `@bundu/siafudb-web`: wasm + TypeScript API + encrypted OPFS/IndexedDB persistence
+- [x] `@bundu/siafudb-web`: wasm + TypeScript API + encrypted OPFS/IndexedDB persistence
 - [ ] `siafudb-store` (page store trait + encryption), `gsp-wire` (signed op envelope), `siafudb-ffi` (UniFFI)
-- [ ] Publish initial SiafuDB releases (Rust and npm first)
+- [x] Publish initial SiafuDB releases (`siafudb-core` on crates.io, `@bundu/siafudb-web` on npm)
 - [x] Launch siafudb.org documentation site
 
 ### Phase 2 — Graph Sync Protocol
 
-- [ ] Design graph change log format (vertex/edge CRUD events)
-- [ ] Implement local change log capture
-- [ ] Implement bidirectional sync between SiafuDB instances
-- [ ] CRDT-based conflict resolution for concurrent edits
+- [x] Design the change format (node and edge puts and deletes, signed and encrypted; [`siafuDB/siafudb-gsp`](https://github.com/siafuDB/siafudb-gsp))
+- [x] Implement local change capture
+- [x] Sync between the devices of one person, in the browser, through a relay that stores only ciphertext (sync v0)
+- [x] Conflict resolution for concurrent edits (later write wins per property, deletes win)
+- [ ] Sync on native targets (Rust, Swift, Kotlin)
+- [ ] Sharing between people, per-device permissions, removing a device
+- [ ] A hosted relay
 - [ ] Transport adapters (HTTP, WebSocket, CouchDB, Kafka-compatible)
 - [ ] Sync with JanusGraph and other server-side graph databases
 
