@@ -13,4 +13,4 @@ permissions:
 
 jobs:
   stale:
-    uses: nyuchi/.github/.github/workflows/reusable-stale.yml@0e026639ad69fef58704e114e1db4401a1c5f0ba  # v0.18.0
+    uses: nyuchi/.github/.github/workflows/reusable-stale.yml@c15b63c25a72e83451f6c6151d8f15092ad4eece  # v0.41.0
