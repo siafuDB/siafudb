@@ -175,13 +175,13 @@ SiafuDB is general-purpose infrastructure. Some examples of what you can build:
 
 SiafuDB is designed as one half of a two-engine architecture. Server-side graph databases (JanusGraph or any graph database) handle the platform-scale graph. SiafuDB handles the embedded graph — on device, at the edge, in a Cell, in the browser.
 
-| Environment     | Engine                     | Role                                    |
-| --------------- | -------------------------- | --------------------------------------- |
-| Server (cloud)  | JanusGraph or any graph DB | Platform graph (billions of nodes)      |
-| Device (mobile) | **SiafuDB** (native)       | Personal subgraph, offline AI reasoning |
-| Edge (CDN)      | **SiafuDB** (WASM)         | Cached regional subgraphs               |
-| Distributed Cell      | **SiafuDB** (embedded)     | Sovereign personal data graph           |
-| Browser (web)   | **SiafuDB** (WASM)         | Client-side graph cache                 |
+| Environment      | Engine                     | Role                                    |
+| ---------------- | -------------------------- | --------------------------------------- |
+| Server (cloud)   | JanusGraph or any graph DB | Platform graph (billions of nodes)      |
+| Device (mobile)  | **SiafuDB** (native)       | Personal subgraph, offline AI reasoning |
+| Edge (CDN)       | **SiafuDB** (WASM)         | Cached regional subgraphs               |
+| Distributed Cell | **SiafuDB** (embedded)     | Sovereign personal data graph           |
+| Browser (web)    | **SiafuDB** (WASM)         | Client-side graph cache                 |
 
 The **Graph Sync Protocol** connects SiafuDB instances to each other and to server-side graph databases. The protocol is transport-agnostic — it works over HTTP, WebSocket, CouchDB replication, Kafka-compatible streaming, or any custom transport.
 
@@ -334,6 +334,5 @@ _The army ant carries the graph._
 **[Website](https://siafudb.org)** · **[Documentation](https://siafudb.org)** · **[GitHub](https://github.com/siafuDB/siafudb)** · **[Docs repo](https://github.com/siafuDB/docs)**
 
 </div>
-
 
 Post-quantum protection is an architectural requirement; deployed cryptographic guarantees depend on the qualified algorithm profile and implementation. Cell integration remains under development.
