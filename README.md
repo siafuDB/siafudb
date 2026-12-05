@@ -1,5 +1,8 @@
 <div align="center">
 
+> **Building for a world beyond Web3.**
+> A Bundu Foundation research project advancing sovereign, local-first, post-quantum distributed infrastructure, grounded in Ubuntu. Post-quantum protection is a design requirement; implementation guarantees are subject to qualification.
+
 # SiafuDB
 
 **The embedded graph database for device, edge, and post-quantum distributed networks.**
