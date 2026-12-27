@@ -54,8 +54,8 @@ grafeo = { package = "siafudb-graph", version = "0.1.0", path = "engine/grafeo",
 # The protocol crates live in their own repository and are pinned by commit.
 # This `rev` is the one source of truth: CI builds the test relay from it.
 # Require both author signatures on native and browser targets.
-gsp-sync = { git = "https://github.com/siafuDB/siafudb-gsp", rev = "ae4a09c47e9ea5cdfffc2c5c1eebc3eee9194d49", features = ["ml-dsa"] }
-gsp-wire = { git = "https://github.com/siafuDB/siafudb-gsp", rev = "ae4a09c47e9ea5cdfffc2c5c1eebc3eee9194d49", features = ["ml-dsa"] }
+gsp-sync = { git = "https://github.com/siafuDB/siafudb-gsp", rev = "ae4a09c47e9ea5cdfffc2c5c1eebc3eee9194d49", default-features = false }
+gsp-wire = { git = "https://github.com/siafuDB/siafudb-gsp", rev = "ae4a09c47e9ea5cdfffc2c5c1eebc3eee9194d49", default-features = false }
 
 # === Serialization & Data ===
 serde = { version = "1", features = ["derive"] }
