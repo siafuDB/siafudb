@@ -3,8 +3,8 @@ name="pqprobe"
 version="0.0.0"
 edition="2024"
 [dependencies]
-ml-kem = "*"
-ml-dsa = "*"
+ml-kem = "=0.3.4"
+ml-dsa = "=0.1.2"
 blake3 = { version = "1", features = ["pure"] }
 sha3 = "*"
 chacha20poly1305 = "*"
