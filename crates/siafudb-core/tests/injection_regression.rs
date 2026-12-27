@@ -90,3 +90,32 @@ fn bound_params_reject_ambiguous_types() {
             .is_err()
     );
 }
+
+#[test]
+fn document_insert_rejects_non_objects_instead_of_returning_phantom_ids() {
+    let db = SiafuDB::in_memory().unwrap();
+    for invalid in [
+        serde_json::Value::Null,
+        serde_json::json!(true),
+        serde_json::json!(1),
+        serde_json::json!("not an object"),
+        serde_json::json!([{"name": "synthetic"}]),
+    ] {
+        assert!(db.doc_insert("notes", invalid).is_err());
+    }
+    assert!(
+        db.doc_find("notes", &serde_json::Map::new())
+            .unwrap()
+            .rows
+            .is_empty()
+    );
+    db.doc_insert("notes", serde_json::json!({"name": "synthetic"}))
+        .unwrap();
+    assert_eq!(
+        db.doc_find("notes", &serde_json::Map::new())
+            .unwrap()
+            .rows
+            .len(),
+        1
+    );
+}
