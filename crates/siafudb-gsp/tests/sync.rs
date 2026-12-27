@@ -960,10 +960,10 @@ fn sync_state_from_an_older_format_version_is_refused_by_name() {
         "{text}"
     );
     assert!(
-        text.contains("version 0") && text.contains("reads version 2"),
+        text.contains("version 0") && text.contains("reads version 3"),
         "{text}"
     );
-    for other in [1, 7] {
+    for other in [1, 2, 7] {
         assert!(matches!(
             SyncedDb::from_bytes(&blob(&state(other))),
             Err(Error::SyncStateVersion { found }) if found == other as u64

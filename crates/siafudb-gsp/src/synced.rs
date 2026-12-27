@@ -62,7 +62,7 @@ impl core::fmt::Display for Error {
                 f,
                 "{SYNC_STATE_VERSION_PREFIX} {found} is not supported: this build reads version \
                  {SYNC_STATE_VERSION} only and there is no migration from pre-release formats. \
-                 The database cannot be opened by this build"
+                 Keep the original store offline until explicit migration"
             ),
             Error::NotForked => write!(f, "this device does not need to rejoin"),
             Error::Random => write!(f, "no random bytes available"),
@@ -87,7 +87,7 @@ impl From<gsp_sync::Error> for Error {
 }
 
 /// The replica state version this build reads and writes.
-pub const SYNC_STATE_VERSION: u64 = 2;
+pub const SYNC_STATE_VERSION: u64 = 3;
 /// How the message of [`Error::SyncStateVersion`] starts, for callers that
 /// only get the text.
 pub const SYNC_STATE_VERSION_PREFIX: &str = "stored sync state version";
