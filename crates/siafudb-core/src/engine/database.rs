@@ -549,6 +549,7 @@ impl SiafuDB {
     ///
     /// The document becomes a node with label matching the collection name,
     /// with all top-level JSON properties stored as node properties.
+    /// Non-object input is rejected without creating a node.
     pub fn doc_insert(
         &self,
         collection: &str,
@@ -557,32 +558,35 @@ impl SiafuDB {
         let label = ident(collection)?;
         let doc_id = Uuid::new_v4();
 
-        if let serde_json::Value::Object(map) = &document {
-            let mut bound = serde_json::Map::new();
-            let mut props = vec!["_id: $_id".to_string()];
-            bound.insert("_id".into(), doc_id.to_string().into());
-            for (i, (k, v)) in map.iter().enumerate() {
-                let k = ident(k)?;
-                if k.starts_with('_') {
-                    return Err(SiafuError::QueryError(format!(
-                        "document keys starting with '_' are reserved: {k:?}"
-                    )));
-                }
-                let p = format!("p{i}");
-                props.push(format!("{k}: ${p}"));
-                // Nested arrays/objects are stored as JSON text until nested
-                // documents are decomposed into subgraphs.
-                let v = match v {
-                    serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
-                        serde_json::Value::String(v.to_string())
-                    }
-                    other => other.clone(),
-                };
-                bound.insert(p, v);
+        let serde_json::Value::Object(map) = &document else {
+            return Err(SiafuError::QueryError(
+                "document must be a JSON object".into(),
+            ));
+        };
+        let mut bound = serde_json::Map::new();
+        let mut props = vec!["_id: $_id".to_string()];
+        bound.insert("_id".into(), doc_id.to_string().into());
+        for (i, (k, v)) in map.iter().enumerate() {
+            let k = ident(k)?;
+            if k.starts_with('_') {
+                return Err(SiafuError::QueryError(format!(
+                    "document keys starting with '_' are reserved: {k:?}"
+                )));
             }
-            let query = format!("CREATE (:_doc_{label} {{{}}})", props.join(", "));
-            self.execute_with_params(&query, bound)?;
+            let p = format!("p{i}");
+            props.push(format!("{k}: ${p}"));
+            // Nested arrays/objects are stored as JSON text until nested
+            // documents are decomposed into subgraphs.
+            let v = match v {
+                serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
+                    serde_json::Value::String(v.to_string())
+                }
+                other => other.clone(),
+            };
+            bound.insert(p, v);
         }
+        let query = format!("CREATE (:_doc_{label} {{{}}})", props.join(", "));
+        self.execute_with_params(&query, bound)?;
 
         Ok(doc_id)
     }
