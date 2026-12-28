@@ -783,21 +783,29 @@ impl SyncedDb {
             self.in_flight = 0;
             return Ok(None);
         }
-        self.in_flight = sealed.len();
+        let count = sealed.len();
         let frame = Message::Push {
             fragment_id: replica.fragment_id().to_vec(),
             sealed,
         };
-        Ok(Some(frame.to_bytes().map_err(gsp_sync::Error::Encode)?))
+        let bytes = frame.to_bytes().map_err(gsp_sync::Error::Encode)?;
+        self.in_flight = count;
+        Ok(Some(bytes))
     }
 
     /// Take the relay's `Ack` for the frame last built by
     /// [`push_frame`](Self::push_frame): the acknowledged items leave the
-    /// outbox. Returns how many did.
+    /// outbox. The v0 relay accepts a Push atomically, including duplicates:
+    /// a nonempty in-flight Push requires an exact count and nonzero cursor.
+    /// This is structural validation, not authentication or request correlation;
+    /// the caller must match the reply to its actual request and trusted relay.
+    /// Returns how many items left the outbox.
     pub fn accept_ack(&mut self, reply: &[u8]) -> Result<usize, Error> {
         let replica = self.replica.as_mut().ok_or(Error::NotEnabled)?;
         let Ok(Message::Ack {
-            fragment_id, count, ..
+            fragment_id,
+            cursor,
+            count,
         }) = Message::from_bytes(reply)
         else {
             return Err(Error::Frame("not an Ack"));
@@ -805,8 +813,14 @@ impl SyncedDb {
         if fragment_id != replica.fragment_id() {
             return Err(Error::Frame("Ack for another group"));
         }
-        let count = (count as usize).min(core::mem::take(&mut self.in_flight));
-        Ok(replica.outbox_ack(count))
+        if self.in_flight == 0 {
+            return Ok(0);
+        }
+        if cursor == 0 || count as usize != self.in_flight || replica.outbox_len() < self.in_flight
+        {
+            return Err(Error::Frame("Ack does not match the in-flight Push"));
+        }
+        Ok(replica.outbox_ack(core::mem::take(&mut self.in_flight)))
     }
 
     /// The `Pull` frame for the current cursor, for

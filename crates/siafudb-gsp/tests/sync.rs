@@ -606,11 +606,32 @@ fn frames_that_are_not_what_was_asked_for_are_refused() {
     .to_bytes()
     .unwrap();
     assert!(matches!(a.db.accept_ack(&other), Err(Error::Frame(_))));
+    // A v0 Push is all-or-nothing. A mismatched count or impossible cursor
+    // must not drain any queued data or consume the actual in-flight request.
+    let Message::Ack {
+        fragment_id,
+        cursor,
+        count,
+    } = Message::from_bytes(&ack).unwrap()
+    else {
+        panic!("not an Ack");
+    };
+    let before = a.db.status().unwrap().outbox;
+    for (cursor, count) in [(cursor, 0), (cursor, count + 1), (0, count)] {
+        let invalid = Message::Ack {
+            fragment_id: fragment_id.clone(),
+            cursor,
+            count,
+        }
+        .to_bytes()
+        .unwrap();
+        assert!(matches!(a.db.accept_ack(&invalid), Err(Error::Frame(_))));
+        assert_eq!(a.db.status().unwrap().outbox, before);
+    }
     // Nothing left the outbox on the way; the real Ack empties it, and a
     // second copy of it removes nothing more.
     let outbox = a.db.status().unwrap().outbox;
     assert!(outbox >= 2);
-    let _ = a.db.push_frame().unwrap().unwrap();
     assert_eq!(a.db.accept_ack(&ack).unwrap(), outbox);
     a.run("CREATE (:Item {n: 2})");
     assert_eq!(a.db.accept_ack(&ack).unwrap(), 0);
