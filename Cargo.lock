@@ -930,7 +930,7 @@ dependencies = [
 [[package]]
 name = "gsp-sync"
 version = "0.1.0"
-source = "git+https://github.com/siafuDB/siafudb-gsp?rev=ae4a09c47e9ea5cdfffc2c5c1eebc3eee9194d49#ae4a09c47e9ea5cdfffc2c5c1eebc3eee9194d49"
+source = "git+https://github.com/siafuDB/siafudb-gsp?rev=ba3a22c15de4107fa21e9105e8fab639b516a9b7#ba3a22c15de4107fa21e9105e8fab639b516a9b7"
 dependencies = [
  "blake3",
  "gsp-wire",
@@ -940,7 +940,7 @@ dependencies = [
 [[package]]
 name = "gsp-wire"
 version = "0.1.0"
-source = "git+https://github.com/siafuDB/siafudb-gsp?rev=ae4a09c47e9ea5cdfffc2c5c1eebc3eee9194d49#ae4a09c47e9ea5cdfffc2c5c1eebc3eee9194d49"
+source = "git+https://github.com/siafuDB/siafudb-gsp?rev=ba3a22c15de4107fa21e9105e8fab639b516a9b7#ba3a22c15de4107fa21e9105e8fab639b516a9b7"
 dependencies = [
  "blake3",
  "chacha20poly1305",
