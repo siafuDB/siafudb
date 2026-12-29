@@ -748,46 +748,52 @@ describe.skipIf(!relayBin)("sync between two browser contexts", () => {
 
   it("syncs over the IndexedDB fallback backend: join, converge, reload", async () => {
     const i = await newDevice("I");
-    const workerUrl = "/test/e2e/site/worker-no-opfs.js";
-    const opened = await openDb(i, "sync-idb", { workerUrl });
-    expect(opened.backend).toBe("idb");
-    await run(
-      i,
-      "CREATE (:Note {key: 'idb-before-join', text: 'local first'})",
-    );
-    await join(i, code);
-    await converged(
-      [a, b, i],
-      "the IndexedDB device to join and converge",
-      (g) => g.includes("idb-before-join"),
-    );
-    expect(await keys(i)).toEqual(await keys(a));
-    expect(await rows(i, "MATCH (n:Note {key: 'n1'}) RETURN n.text")).toEqual([
-      [MARKER],
-    ]);
+    try {
+      const workerUrl = "/test/e2e/site/worker-no-opfs.js";
+      const opened = await openDb(i, "sync-idb", { workerUrl });
+      expect(opened.backend).toBe("idb");
+      await run(
+        i,
+        "CREATE (:Note {key: 'idb-before-join', text: 'local first'})",
+      );
+      await join(i, code);
+      await converged(
+        [a, b, i],
+        "the IndexedDB device to join and converge",
+        (g) => g.includes("idb-before-join"),
+      );
+      expect(await keys(i)).toEqual(await keys(a));
+      expect(await rows(i, "MATCH (n:Note {key: 'n1'}) RETURN n.text")).toEqual([
+        [MARKER],
+      ]);
 
-    // Reload without close: the state comes back from IndexedDB and sync resumes.
-    const before = await canonical(i);
-    await i.page.reload();
-    const reopened = await openDb(i, "sync-idb", { workerUrl });
-    expect(reopened).toMatchObject({ backend: "idb", restored: true });
-    expect(reopened.status).toMatchObject({ enabled: true, running: true });
-    expect(await canonical(i)).toBe(before);
-    await run(a, "CREATE (:Note {key: 'for-idb', text: 'from A'})");
-    await run(
-      i,
-      "MATCH (n:Note {key: 'idb-before-join'}) SET n.text = 'edited'",
-    );
-    await converged(
-      [a, b, i],
-      "sync to resume on the IndexedDB device",
-      (g) => g.includes("for-idb") && g.includes("edited"),
-    );
-    const gids = (await rows(i, "MATCH (n) RETURN n._gid")) as [string][];
-    expect(new Set(gids.map((g) => g[0])).size).toBe(gids.length);
-    expect((await remote(i)).changes).toBe(1);
-    await i.page.evaluate(() => (window as unknown as Win).db.close());
-    await i.ctx.close();
+      // A matching in-memory graph does not mean IndexedDB has committed.
+      // Wait for the documented save boundary, then reload without close.
+      await i.page.evaluate(() => (window as unknown as Win).db.flush());
+      const before = await canonical(i);
+      await i.page.reload();
+      const reopened = await openDb(i, "sync-idb", { workerUrl });
+      expect(reopened).toMatchObject({ backend: "idb", restored: true });
+      expect(reopened.status).toMatchObject({ enabled: true, running: true });
+      expect(await canonical(i)).toBe(before);
+      await run(a, "CREATE (:Note {key: 'for-idb', text: 'from A'})");
+      await run(
+        i,
+        "MATCH (n:Note {key: 'idb-before-join'}) SET n.text = 'edited'",
+      );
+      await converged(
+        [a, b, i],
+        "sync to resume on the IndexedDB device",
+        (g) => g.includes("for-idb") && g.includes("edited"),
+      );
+      const gids = (await rows(i, "MATCH (n) RETURN n._gid")) as [string][];
+      expect(new Set(gids.map((g) => g[0])).size).toBe(gids.length);
+      expect((await remote(i)).changes).toBe(1);
+      await i.page.evaluate(() => (window as unknown as Win).db.close());
+    } finally {
+      // Do not leave a live writer attached if a regression fails this test.
+      await i.ctx.close();
+    }
   });
 
   it("a device with a wrong clock is reported and does not stall the others", async () => {
