@@ -70,7 +70,14 @@ jobs:
       - name: Check exact ecosystem minimum (Rust 1.100.0)
         run: |
           rustup toolchain install 1.100.0 --profile minimal
-          cargo +1.100.0 check --workspace --all-targets --locked
+          if ! cargo +1.100.0 check --workspace --all-targets --locked; then
+            # Diagnostic only: show Cargo's exact lockfile reconciliation.
+            # This branch remains red; the locked check must still pass.
+            cargo +1.100.0 metadata --format-version 1 >/dev/null
+            git diff -- Cargo.lock
+            git hash-object Cargo.lock
+            exit 1
+          fi
       - name: fmt
         run: cargo fmt --all -- --check
       - name: clippy
