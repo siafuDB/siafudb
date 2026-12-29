@@ -2,6 +2,7 @@
 name = "siafudb-wasm"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Browser (wasm-bindgen) bindings for SiafuDB. Consumed by @bundu/siafudb-web."

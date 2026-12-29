@@ -3,6 +3,7 @@ publish = false # not published yet; see docs/adr/0002
 name = "siafudb-server"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Optional standalone SiafuDB server for development and testing."

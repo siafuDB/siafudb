@@ -35,9 +35,10 @@ The Graph Sync Protocol itself lives in
 ## Build, lint, test
 
 These are the commands CI runs (`.github/workflows/ci-platforms.yml`). Rust
-must be 1.99 or newer; JavaScript tooling needs Node 24 or newer (`.nvmrc`).
+must be 1.100 or newer; JavaScript tooling needs Node 24 or newer (`.nvmrc`).
 
 ```bash
+cargo +1.100.0 check --workspace --all-targets --locked
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
