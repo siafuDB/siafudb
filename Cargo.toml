@@ -32,11 +32,12 @@ members = [
 [workspace.package]
 version = "0.4.0"
 edition = "2024"
+rust-version = "1.100"
 license = "Apache-2.0"
 repository = "https://github.com/siafuDB/siafudb"
 homepage = "https://siafudb.org"
-description = "The embedded graph database for device, edge, and Web3. Replaces SQLite with graph-native storage."
-keywords = ["database", "graph", "embedded", "edge", "web3"]
+description = "The embedded graph database for device, edge, and distributed networks. Replaces SQLite with graph-native storage."
+keywords = ["database", "graph", "embedded", "edge", "distributed"]
 categories = ["database", "data-structures"]
 
 [workspace.dependencies]
