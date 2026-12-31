@@ -2,6 +2,7 @@
 name = "siafudb-ffi"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "UniFFI bindings (Swift, Kotlin) over siafudb-core."

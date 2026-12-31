@@ -104,7 +104,7 @@ await db.execute("CREATE (:Note {title: $t})", { t: "first note" });
 const { rows } = await db.query("MATCH (n:Note) RETURN n.title");
 ```
 
-In Rust (rustc 1.99 or newer):
+In Rust (rustc 1.100 or newer for the current source workspace):
 
 ```sh
 cargo add siafudb-core

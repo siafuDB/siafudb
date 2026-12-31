@@ -52,6 +52,7 @@ jobs:
         run: scripts/ci/check-engine-pin.sh
 
   rust:
+    # Keep the historical required-check context stable; the gate below is 1.100.
     name: Rust (workspace, rustc 1.99+)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -59,13 +60,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install Rust (stable, must be >= 1.99)
+      - name: Install Rust (stable, must be >= 1.100)
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt --component clippy
           rustup default stable
           v="$(rustc --version | sed -E 's/rustc 1\.([0-9]+).*/\1/')"
-          [ "$v" -ge 99 ] || { echo "rustc is older than 1.99"; exit 1; }
+          [ "$v" -ge 100 ] || { echo "rustc is older than 1.100"; exit 1; }
           rustc --version
+      - name: Check exact ecosystem minimum (Rust 1.100.0)
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          cargo +1.100.0 check --workspace --all-targets --locked
       - name: fmt
         run: cargo fmt --all -- --check
       - name: clippy
