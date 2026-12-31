@@ -31,7 +31,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Browser, type BrowserContext, type Page } from "playwright";
 import { browserName, browserType } from "./browser.js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+} from "vitest";
 import type { SiafuDB, SyncStatus } from "../../src/index.js";
 
 const root = path.resolve(
@@ -748,6 +755,7 @@ describe.skipIf(!relayBin)("sync between two browser contexts", () => {
 
   it("syncs over the IndexedDB fallback backend: join, converge, reload", async () => {
     const i = await newDevice("I");
+    onTestFinished(() => i.ctx.close());
     const workerUrl = "/test/e2e/site/worker-no-opfs.js";
     const opened = await openDb(i, "sync-idb", { workerUrl });
     expect(opened.backend).toBe("idb");
@@ -766,7 +774,9 @@ describe.skipIf(!relayBin)("sync between two browser contexts", () => {
       [MARKER],
     ]);
 
-    // Reload without close: the state comes back from IndexedDB and sync resumes.
+    // A matching graph does not mean the IndexedDB save has committed.
+    // Confirm the durable save, then reload without close.
+    await i.page.evaluate(() => (window as unknown as Win).db.flush());
     const before = await canonical(i);
     await i.page.reload();
     const reopened = await openDb(i, "sync-idb", { workerUrl });
@@ -787,7 +797,6 @@ describe.skipIf(!relayBin)("sync between two browser contexts", () => {
     expect(new Set(gids.map((g) => g[0])).size).toBe(gids.length);
     expect((await remote(i)).changes).toBe(1);
     await i.page.evaluate(() => (window as unknown as Win).db.close());
-    await i.ctx.close();
   });
 
   it("a device with a wrong clock is reported and does not stall the others", async () => {
