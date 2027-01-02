@@ -7,7 +7,7 @@ Where the two conflict, this file wins. Read `README.md` and the ADRs in
 
 ## What this repo is
 
-SiafuDB: an embedded property graph database for device, edge and Web3, a
+SiafuDB: an embedded property graph database for devices, browsers and the edge, a
 Bundu Foundation open project under Apache-2.0, still in Phase 1. Read the
 README's status block before describing what exists. There are no Python, Node
 or Go bindings yet, so do not document them as shipped.
