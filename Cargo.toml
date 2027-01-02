@@ -35,8 +35,8 @@ edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/siafuDB/siafudb"
 homepage = "https://siafudb.org"
-description = "The embedded graph database for device, edge, and Web3. Replaces SQLite with graph-native storage."
-keywords = ["database", "graph", "embedded", "edge", "web3"]
+description = "The embedded graph database for devices, browsers, and the edge. Replaces SQLite with graph-native storage."
+keywords = ["database", "graph", "embedded", "edge", "offline-first"]
 categories = ["database", "data-structures"]
 
 [workspace.dependencies]

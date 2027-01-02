@@ -2,7 +2,7 @@
 
 Thank you for your interest in contributing to SiafuDB. Every contribution strengthens the colony.
 
-SiafuDB is open-source infrastructure — an embedded graph database for device, edge, and Web3 environments. It is maintained by [Nyuchi Africa](https://nyuchi.com) and governed by the **The Bundu Foundation**. We welcome contributions from everyone — whether you're fixing a typo, improving documentation, reporting a bug, or building a major new feature.
+SiafuDB is open-source infrastructure — an embedded graph database for devices, browsers, and the edge. It is maintained by [Nyuchi Africa](https://nyuchi.com) and governed by the **The Bundu Foundation**. We welcome contributions from everyone — whether you're fixing a typo, improving documentation, reporting a bug, or building a major new feature.
 
 ## Getting Started
 
@@ -48,7 +48,7 @@ All tests must pass before submitting a pull request.
 
 - Use [GitHub Discussions](https://github.com/nyuchi/siafudb/discussions) for feature ideas and design discussions
 - Describe the problem you're trying to solve, not just the solution you want
-- Explain how the feature fits SiafuDB's mission: embedded graph with sync, edge, and Web3 capabilities
+- Explain how the feature fits SiafuDB's mission: embedded graph with sync, edge, and personal data capabilities
 
 ### Submitting Pull Requests
 
@@ -166,11 +166,11 @@ Start with the [Graph Sync Protocol design discussion](https://github.com/nyuchi
 - Edge subgraph caching with configurable scoping rules
 - Memory optimisation for constrained runtimes
 
-### Web3 & Pod
+### Personal data and Cells
 
-- Decentralised pod storage engine design
-- Cryptographic identity binding for pod graphs
-- Pod replication across decentralised networks
+- Storage engine design for Cells
+- Cryptographic identity binding for personal graphs
+- Cell replication across distributed nodes
 - Heritage graph transformation (PII stripping, anonymisation on lifecycle transitions)
 
 ### Native Platform Bindings
